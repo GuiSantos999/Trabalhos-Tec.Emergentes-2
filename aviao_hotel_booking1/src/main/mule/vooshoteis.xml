@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="vooshoteis-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="vooshoteis-config" api="vooshoteis.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <flow name="vooshoteis-main">
+        <http:listener config-ref="vooshoteis-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="vooshoteis-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="vooshoteis-console">
+        <http:listener config-ref="vooshoteis-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="vooshoteis-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\bookings:vooshoteis-config">
+        <http:listener doc:name="Listener" doc:id="3bdcfc07-11da-4a22-a831-83b21d0413bb" config-ref="vooshoteis-httpListenerConfig" path="/list/bookings" />
+        <logger level="INFO" doc:name="Logger" doc:id="5ae65924-44da-4d30-b8bd-c8438056afa5" message="#[payload]" />
+		<flow-ref doc:name="Flow Reference" doc:id="8fa9dc88-bb01-4131-8e42-93fc2184bb24" name="list_bookings" />
+		<logger level="INFO" doc:name="Logger" doc:id="0718ae34-c6ff-48fe-8011-17553158ff76" message="#[payload]"/>
+    </flow>
+    <flow name="get:\hoteis:vooshoteis-config">
+        <http:listener doc:name="Listener" doc:id="c97234f2-b341-482e-9cae-6d739abf952d" config-ref="vooshoteis-httpListenerConfig" path="/list/hoteis" />
+		<logger level="INFO" doc:name="Logger" doc:id="1645286d-ecb3-448c-818d-aa8a5c1e1df6" message="#[payload]"/>
+		<flow-ref doc:name="Flow Reference" doc:id="dbb787cb-3f80-4cf7-b857-7c3e240026fa" name="list_hoteis" />
+		<ee:transform doc:name="Transform Message" doc:id="24e69177-1997-4013-ac41-5fbd68d1aeb6" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="11998e5e-7095-4e88-8a86-a842dbef32e2" message="#[payload]"/>
+    </flow>
+    <flow name="get:\voos:vooshoteis-config">
+        <http:listener doc:name="Listener" doc:id="e9378ea6-b0dd-41c1-9ae0-7b68b15d8865" config-ref="vooshoteis-httpListenerConfig" path="/list/voos" />
+        <logger level="INFO" doc:name="Logger" doc:id="2f9f0e43-61aa-42d9-9b89-cb1d0a2f47e4" message="#[payload]" />
+		<flow-ref doc:name="Flow Reference" doc:id="77b0bfbc-e35a-4a7b-8e2a-9b98f383d04a" name="list_voos" />
+		<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="83bc8c46-efe0-407a-9408-c4a893e7c8e2" message="#[payload]"/>
+    </flow>
+    <flow name="post:\bookings:application\json:vooshoteis-config">
+        <logger level="INFO" message="post:\bookings:application\json:vooshoteis-config" />
+    </flow>
+    <flow name="post:\hoteis:application\json:vooshoteis-config">
+        <http:listener doc:name="Listener" doc:id="51f7cba6-b105-4701-a21a-96c98929cd3d" config-ref="vooshoteis-httpListenerConfig" path="/add/hoteis"/>
+		<logger level="INFO" message="post:\hoteis:application\json:vooshoteis-config" />
+		<flow-ref doc:name="Flow Reference" doc:id="f2efc9c8-8a87-4172-a53b-1ed6022c639c" name="add_hoteis"/>
+    </flow>
+    <flow name="post:\voos:application\json:vooshoteis-config">
+        <http:listener doc:name="Listener" doc:id="d1ad6c71-58b5-41e1-a9c3-4bcbcd16a486" config-ref="vooshoteis-httpListenerConfig" path="/add/voos"/>
+		<logger level="INFO" message="post:\voos:application\json:vooshoteis-config" />
+		<flow-ref doc:name="Flow Reference" doc:id="151329c4-1e2f-4a50-8731-a89b478ab4c5" name="add_hoteis"/>
+		<ee:transform doc:name="Transform Message" doc:id="4e1a5b24-a22a-4147-bc2f-a52b73809de0" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+[
+  {
+    id: 1,
+    origin: "São Paulo",
+    destination: "Lisboa",
+    departure_time: "2025-10-30T14:45:00Z",
+    arrival_time: "2025-10-30T20:45:00Z",
+    airline: "TAP Air Portugal",
+    price: 300
+  }, 
+  {
+    id: 2,
+    origin: "Rio de Janeiro",
+    destination: "Madrid",
+    departure_time: "2025-11-01T10:00:00Z",
+    arrival_time: "2025-11-01T18:30:00Z",
+    airline: "Iberia",
+    price: 450
+  }
+] as Array {encoding: "UTF-8", mediaType: "application/json"}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="30a5e1a1-b84f-4329-8f36-c3eed256a311" message="#[payload]"/>
+    </flow>
+</mule>

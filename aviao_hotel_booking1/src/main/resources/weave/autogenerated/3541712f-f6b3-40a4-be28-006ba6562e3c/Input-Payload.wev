@@ -1,0 +1,4 @@
+%dw 2.0
+
+type auto_3541712f_f6b3_40a4_be28_006ba6562e3c_Input_Payload = Array<{  arrival_time: String,   price: Number,   origin: String,   destination: String,   id: Number,   airline: String,   departure_time: String,   _?: Any}>
+

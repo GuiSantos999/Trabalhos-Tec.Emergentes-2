@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:file="http://www.mulesoft.org/schema/mule/file" xmlns:vm="http://www.mulesoft.org/schema/mule/vm"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/vm http://www.mulesoft.org/schema/mule/vm/current/mule-vm.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd">
+	<http:request-config name="HTTPS_Request_configuration" doc:name="HTTP Request configuration" doc:id="cd2e990f-3791-4d14-bfd1-eb89eceda723">
+		<http:request-connection host="serpapi.com" protocol="HTTPS" port="443"/>
+	</http:request-config>
+	
+<file:config name="File_Config" doc:name="File Config" doc:id="aa10b6a9-b804-48e6-989c-f665f152d28f" >
+		<file:connection workingDir="C:\Users\admin\Documents\Bookings" />
+	</file:config>
+	<flow name="list_voos" doc:id="958d1fe3-2a04-4105-9aef-1222495f7a81">
+		<set-variable variableName="queryParams" doc:name="Prepare Query Params" value="#[var qp = attributes.queryParams default {}&#10;            ---&#10;            {&#10;                engine: 'google_flights',&#10;                departure_id: qp.departure_id default 'PEK',&#10;                arrival_id: qp.arrival_id default 'AUS',&#10;                outbound_date: qp.outbound_date default (now() as String {format: 'yyyy-MM-dd'}),&#10;                return_date: qp.return_date default ((now() + |P6D|) as String {format: 'yyyy-MM-dd'}),&#10;                hl: qp.hl default 'en',&#10;                gl: qp.gl default 'us',&#10;                currency: qp.currency default 'USD',&#10;                api_key: 'c94402f4cbf3db4d1cba7f8558250828486e009d9304f97c35b9b650f23b126c'&#10;            }]" />
+		<logger level="INFO" message="#[vars.apiResponse]" doc:name="Logger Raw API Response" />
+		<http:request method="GET" config-ref="HTTPS_Request_configuration" path="/search.json" target="apiResponse" doc:name="Request Flights">
+        <http:query-params><![CDATA[#[vars.queryParams]]]></http:query-params>
+    </http:request>
+<ee:transform doc:name="Parse Flights Response">
+    <ee:message>
+        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var data = 
+    if (vars.apiResponse is String) 
+        read(vars.apiResponse, "application/json")
+    else 
+        vars.apiResponse
+---
+(data.best_flights default []) map (trip) ->
+    trip.flights map (flight) -> {
+        airline: flight.airline default "",
+        flight_number: flight.flight_number default "",
+        departure_airport: flight.departure_airport.name default "",
+        departure_time: flight.departure_airport.time default "",
+        arrival_airport: flight.arrival_airport.name default "",
+        arrival_time: flight.arrival_airport.time default "",
+        duration_minutes: flight.duration default 0,
+        price: trip.price default 0,
+        airline_logo: flight.airline_logo default ""
+    }
+
+
+]]></ee:set-payload>
+    </ee:message>
+</ee:transform>
+
+    <logger level="INFO" message="#[payload]" doc:name="Logger Flights Payload"/>
+</flow>
+
+	<flow name="list_hoteis" doc:id="d3cedcf5-0ec7-46b0-9477-f03cdf76737b">
+
+    <http:request method="GET" doc:name="Request SerpApi" config-ref="HTTPS_Request_configuration"
+        path="#[
+            '/search.json?engine=google_hotels&amp;q=' ++ (attributes.queryParams.city default 'Lisboa') ++
+            '&amp;check_in_date=' ++ (attributes.queryParams.checkin default (now() as String {format: 'yyyy-MM-dd'})) ++
+            '&amp;check_out_date=' ++ (attributes.queryParams.checkout default ((now() + |P1D|) as String {format: 'yyyy-MM-dd'})) ++
+            '&amp;adults=' ++ (attributes.queryParams.adults default '2') ++
+            '&amp;currency=USD&amp;gl=us&amp;hl=en&amp;api_key=c94402f4cbf3db4d1cba7f8558250828486e009d9304f97c35b9b650f23b126c'
+        ]"
+        target="apiResponse"/>
+
+    <ee:transform doc:name="Debug Keys">
+        <ee:message>
+            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    keys: keysOf(vars.apiResponse),
+    hasProperties: vars.apiResponse.properties? 
+}]]></ee:set-payload>
+        </ee:message>
+    </ee:transform>
+
+    <ee:transform doc:name="Parse SerpApi Response">
+        <ee:message>
+            <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+var data = 
+    if (vars.apiResponse is String) 
+        read(vars.apiResponse, "application/json") 
+    else 
+        vars.apiResponse
+---
+(data.properties default []) map (hotel) -> {
+    name: hotel.name,
+    address: hotel.address.formatted_address default "",
+    price_per_night: hotel.rate_per_night default "",
+    rating: hotel.overall_rating default "",
+    link: hotel.link
+}]]></ee:set-payload>
+        </ee:message>
+    </ee:transform>
+
+</flow>
+
+
+	<flow name="list_bookings" doc:id="05b63d8f-9c26-4c7b-89b4-0d159c80ed27" >
+		<db:select doc:name="Select" doc:id="06ee392f-c2d9-4f00-b502-3db894023f5f" config-ref="Database_Config" >
+			<db:sql ><![CDATA[select * from bookings]]></db:sql>
+		</db:select>
+		<ee:transform doc:name="Transform Message" doc:id="468a16b0-da7d-4c70-be0b-1efd45f697d4" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="f620e091-7a48-49f5-92bd-ee9147fda1b6" message="#[payload]" />
+	</flow>
+	<flow name="add_hoteis" doc:id="4c4ba8b3-0216-4493-8e06-19d16fed7ce1">
+		<ee:transform doc:name="Transform Message" doc:id="48fb9eb8-fc02-40c2-b6e4-a521b52f9001">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    city: payload.city as String,
+    name: payload.name as String,
+    checkin: payload.checkin as Date,
+    checkout: payload.checkout as Date,
+    price_per_night: payload.price_per_night as Number,
+    rating: payload.rating as Number
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<db:insert doc:name="Insert" doc:id="b221a299-c509-43dc-8b43-72c50c9684e9" config-ref="Database_Config">
+			<db:sql><![CDATA[insert into hotels (city, name, checkin, checkout, price_per_night, rating)
+values (:city, :name, :checkin, :checkout, :price_per_night, :rating)]]></db:sql>
+			<db:input-parameters><![CDATA[#[payload]]]></db:input-parameters>
+		</db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="df6a245d-08dc-4d26-9fc0-b559ec180bdf" message="#[payload]"/>
+	</flow>
+	<flow name="add_voos" doc:id="f69639ca-31c3-4335-8f90-31ae1518ad58" >
+		<ee:transform doc:name="Transform Message">
+  <ee:message>
+    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  origin: attributes.queryParams.origin as String,
+  destination: attributes.queryParams.destination as String,
+  departure_time: attributes.queryParams.departure_time as String,
+  arrival_time: attributes.queryParams.arrival_time as String,
+  airline: attributes.queryParams.airline as String,
+  price: (attributes.queryParams.price default "0") as Number
+}
+]]></ee:set-payload>
+  </ee:message>
+</ee:transform>
+
+		<db:insert doc:name="Insert" doc:id="01c0e7b1-81dc-4645-95b0-648a11516327" config-ref="Database_Config">
+			<db:sql ><![CDATA[insert into flights (origin, destination, departure_time, arrival_time, airline, price)
+values (:origin, :destination, :departure_time, :arrival_time, :airline, :price)]]></db:sql>
+		</db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="7910de0d-1902-4e3f-a660-c2a43f7db5a0" />
+	</flow>
+	<flow name="implementationsFlow" doc:id="0b21ac4d-9ac7-4dc9-bdb3-9ad33826cb98" >
+		<scheduler doc:name="Scheduler" doc:id="f8ebbc3d-6a06-47fa-9de6-9774f205af86" >
+			<scheduling-strategy >
+				<fixed-frequency frequency="1" timeUnit="DAYS"/>
+			</scheduling-strategy>
+		</scheduler>
+		<db:select doc:name="Select" doc:id="7f983ce8-39b4-44ac-a4d2-4a3409d2f873" config-ref="Database_Config">
+			<db:sql ><![CDATA[select * from bookings where created_at = CURDATE()]]></db:sql>
+		</db:select>
+		<choice doc:name="Choice" doc:id="727c5c67-4b46-430c-b5e8-5c48eaa9edc2" >
+			<when expression="!isEmpty(payload) and payload != null">
+				<logger level="INFO" doc:name="Logger" doc:id="60328af0-92ab-4ac3-b0aa-4a166e1ea072" message="Exist"/>
+			</when>
+			<otherwise >
+				<file:write doc:name="Write" doc:id="4d8c7809-6c16-4544-a5da-7606f381922f" config-ref="File_Config" path="#[now() ++ '.json']"/>
+			</otherwise>
+		</choice>
+	</flow>
+	<flow name="add_bookings" doc:id="0de6df94-8f39-4693-aea1-7388eff10073" >
+		<db:select doc:name="Select" doc:id="4a44dc86-5422-4c89-8ef2-808f1c333307" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT 
+  f.price AS flight_price,
+FROM flights f
+WHERE f.id = :flight_id]]></db:sql>
+		</db:select>
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="2cdd667f-b6ab-484a-8661-1541d08fa0d8" variableName="price_flight"/>
+		<db:select doc:name="Select" doc:id="851e986f-533c-4b00-9286-30a201fc7843" config-ref="Database_Config">
+			<db:sql ><![CDATA[SELECT 
+  h.price AS hotel_price
+FROM hotels h
+WHERE h.id = :hotel_id;]]></db:sql>
+		</db:select>
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="a0b30b8d-af80-4185-a65e-7ca99b202677" variableName="price_hotels"/>
+		<ee:transform doc:name="Transform Message" doc:id="f0bc63a8-0672-4523-a5e8-e90f07211c87" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  flight_id: payload.flight_id default vars.flight_id default attributes.queryParams.flight_id,
+  hotel_id: payload.hotel_id default vars.hotel_id default attributes.queryParams.hotel_id,
+  total_price: vars.price_flight + vars.price_hotel
+}
+]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<db:insert doc:name="Insert" doc:id="7280d672-0928-4a74-a551-554dc847aa77" config-ref="Database_Config">
+			<db:sql ><![CDATA[INSERT INTO bookings (flight_id, hotel_id, total_price)
+VALUES (:flight_id, :hotel_id, :total_price);
+]]></db:sql>
+			<db:input-parameters ><![CDATA[flight_id   -> payload.flight_id
+hotel_id    -> payload.hotel_id
+total_price -> payload.total_price
+]]></db:input-parameters>
+		</db:insert>
+		<logger level="INFO" doc:name="Logger" doc:id="15217e5c-03da-40bf-b4e7-12f662b8df89" message="Booking criado com sucesso: #[payload]"/>
+	</flow>
+</mule>

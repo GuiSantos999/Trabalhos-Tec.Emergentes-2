@@ -1,0 +1,351 @@
+#%RAML 1.0
+title: Voos e Hoteis API
+version: v1
+baseUri: http://api.exemplo.com/api/{version}
+
+
+
+/flights:
+  get:
+    description: Ver Voos
+    responses:
+      200:
+        body:
+          application/json:
+            example: |
+              [
+                {
+                  "id": 1,
+                  "origin": "São Paulo",
+                  "destination": "Lisboa",
+                  "departure_time": "2025-10-30T14:45:00Z",
+                  "arrival_time": "2025-10-30T20:45:00Z",
+                  "airline": "TAP Air Portugal",
+                  "price": 300.00
+                },
+                {
+                  "id": 2,
+                  "origin": "Rio de Janeiro",
+                  "destination": "Madrid",
+                  "departure_time": "2025-11-01T10:00:00Z",
+                  "arrival_time": "2025-11-01T18:30:00Z",
+                  "airline": "Iberia",
+                  "price": 450.00
+                }
+              ]
+            items:
+              properties:
+                id:
+                  type: integer
+                  description: Identificador único para o voo
+                origin:
+                  type: string
+                  description: Origem do voo
+                destination:
+                  type: string
+                  description: Destino do voo
+                departure_time:
+                  type: datetime
+                  description: Hora de partida do voo
+                arrival_time:
+                  type: datetime
+                  description: Hora de chegada do voo
+                airline:
+                  type: string
+                  description: Nome da companhia aérea
+                price:
+                  type: number
+                  format: float
+                  description: Preço do voo
+
+      500:
+        description: Server error
+
+  post:
+    description: Adicionar novo voo
+    body:
+      application/json:
+        example: |
+          {
+            "origin": "Porto",
+            "destination": "Paris",
+            "departure_time": "2025-11-20T08:00:00Z",
+            "arrival_time": "2025-11-20T11:00:00Z",
+            "airline": "Air France",
+            "price": 350.00
+          }
+
+    responses:
+      201:
+        description: Voo criado com sucesso
+        body:
+          application/json:
+            example: |
+              {
+                "id": 3,
+                "origin": "Porto",
+                "destination": "Paris",
+                "departure_time": "2025-11-20T08:00:00Z",
+                "arrival_time": "2025-11-20T11:00:00Z",
+                "airline": "Air France",
+                "price": 350.00
+              }
+
+              properties:
+                id:
+                  type: integer
+                  description: Identificador único do voo
+                  required: true
+                origin:
+                  type: string
+                  description: Origem do voo
+                  required: true
+                destination:
+                  type: string
+                  description: Destino do voo
+                  required: true
+                departure_time:
+                  type: datetime
+                  description: Hora de partida
+                  required: true
+                arrival_time:
+                  type: datetime
+                  description: Hora de chegada
+                  required: true
+                airline:
+                  type: string
+                  description: Companhia aérea
+                  required: true
+                price:
+                  type: number
+                  format: float
+                  description: Preço do voo
+                  required: true
+
+      400:
+        description: Invalid Syntax
+      500:
+        description: Server Error
+
+/hotels:
+  get:
+    description: Ver Hoteis
+    responses:
+      200:
+        body:
+          application/json:
+            example: |
+              [
+                {
+                  "id": 1,
+                  "city": "Lisboa",
+                  "name": "Hotel Lisboa Center",
+                  "checkin": "2025-10-30T14:00:00Z",
+                  "checkout": "2025-10-31T11:00:00Z",
+                  "price_per_night": 150.00,
+                  "rating": 4.7
+                },
+                {
+                  "id": 2,
+                  "city": "Madrid",
+                  "name": "Hotel Madrid Sol",
+                  "checkin": "2025-11-01T15:00:00Z",
+                  "checkout": "2025-11-05T12:00:00Z",
+                  "price_per_night": 200.00,
+                  "rating": 4.5
+                }
+              ]
+            items:
+              properties:
+                id:
+                  type: integer
+                  description: Identificador único para o hotel
+                city:
+                  type: string
+                  description: Cidade do hotel
+                name:
+                  type: string
+                  description: Nome do hotel
+                checkin:
+                  type: datetime
+                  description: Data/hora de check-in
+                checkout:
+                  type: datetime
+                  description: Data/hora de check-out
+                price_per_night:
+                  type: number
+                  format: float
+                  description: Preço por noite
+                rating:
+                  type: number
+                  format: float
+                  description: Avaliação do hotel
+
+      500:
+        description: Server error
+
+  post:
+    description: Adicionar novo hotel
+    body:
+      application/json:
+        example: |
+          {
+            "city": "Barcelona",
+            "name": "Hotel Barcelona Beach",
+            "checkin": "2025-12-01T15:00:00Z",
+            "checkout": "2025-12-05T11:00:00Z",
+            "price_per_night": 220.00,
+            "rating": 4.9
+          }
+
+    responses:
+      201:
+        description: Hotel criado com sucesso
+        body:
+          application/json:
+            example: |
+              {
+                "id": 3,
+                "city": "Barcelona",
+                "name": "Hotel Barcelona Beach",
+                "checkin": "2025-12-01T15:00:00Z",
+                "checkout": "2025-12-05T11:00:00Z",
+                "price_per_night": 220.00,
+                "rating": 4.9
+              }
+
+              properties:
+                id:
+                  type: integer
+                  description: Identificador único do hotel
+                  required: true
+                city:
+                  type: string
+                  description: Cidade do hotel
+                  required: true
+                name:
+                  type: string
+                  description: Nome do hotel
+                  required: true
+                checkin:
+                  type: datetime
+                  description: Data/hora de check-in
+                  required: true
+                checkout:
+                  type: datetime
+                  description: Data/hora de check-out
+                  required: true
+                price_per_night:
+                  type: number
+                  format: float
+                  description: Preço por noite
+                  required: true
+                rating:
+                  type: number
+                  format: float
+                  description: Avaliação do hotel
+                  required: true
+
+      400:
+        description: Invalid Syntax
+      500:
+        description: Server Error
+/bookings:
+  get:
+    description: Ver todas as reservas (bookings)
+    responses:
+      200:
+        body:
+          application/json:
+            example: |
+              [
+                {
+                  "id": 1,
+                  "flight_id": 2,
+                  "hotel_id": 3,
+                  "total_price": 1450.50,
+                  "created_at": "2025-11-04T10:30:00Z"
+                },
+                {
+                  "id": 2,
+                  "flight_id": 1,
+                  "hotel_id": 2,
+                  "total_price": 980.00,
+                  "created_at": "2025-11-02T14:10:00Z"
+                }
+              ]
+
+            items:
+              properties:
+                id:
+                  type: integer
+                  description: Identificador único da reserva
+                flight_id:
+                  type: integer
+                  description: ID do voo associado à reserva
+                hotel_id:
+                  type: integer
+                  description: ID do hotel associado à reserva
+                total_price:
+                  type: number
+                  format: float
+                  description: Preço total da reserva (voo + hotel)
+                created_at:
+                  type: datetime
+                  description: Data e hora da criação da reserva
+
+      500:
+        description: Server error
+
+  post:
+    description: Criar nova reserva (booking)
+    body:
+      application/json:
+        example: |
+          {
+            "flight_id": 2,
+            "hotel_id": 3,
+            "total_price": 1450.50
+          }
+
+    responses:
+      201:
+        description: Reserva criada com sucesso
+        body:
+          application/json:
+            example: |
+              {
+                "id": 3,
+                "flight_id": 2,
+                "hotel_id": 3,
+                "total_price": 1450.50,
+                "created_at": "2025-11-04T12:00:00Z"
+              }
+
+              properties:
+                id:
+                  type: integer
+                  description: Identificador único da reserva
+                  required: true
+                flight_id:
+                  type: integer
+                  description: ID do voo associado
+                  required: true
+                hotel_id:
+                  type: integer
+                  description: ID do hotel associado
+                  required: true
+                total_price:
+                  type: number
+                  format: float
+                  description: Valor total da reserva
+                  required: true
+                created_at:
+                  type: datetime
+                  description: Data/hora em que a reserva foi criada
+                  required: true
+
+      400:
+        description: Invalid Syntax
+      500:
+        description: Server Error
